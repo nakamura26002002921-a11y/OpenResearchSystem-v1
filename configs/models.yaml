@@ -1,0 +1,21 @@
+# LLM provider configuration (no secrets here; keys come from environment variables).
+# Providers are interchangeable behind openresearch.models.interfaces.LLMProvider.
+default_provider: openrouter
+providers:
+  openrouter:
+    api_key_env: OPENROUTER_API_KEY
+    base_url: https://openrouter.ai/api/v1
+    implemented: false
+  openai:
+    api_key_env: OPENAI_API_KEY
+    implemented: false
+  anthropic:
+    api_key_env: ANTHROPIC_API_KEY
+    implemented: false
+  local:
+    base_url: http://localhost:11434
+    implemented: false
+# Logical roles map to concrete model names chosen at configuration time.
+roles:
+  reasoning: { provider: openrouter, model: TBD }
+  extraction: { provider: openrouter, model: TBD }

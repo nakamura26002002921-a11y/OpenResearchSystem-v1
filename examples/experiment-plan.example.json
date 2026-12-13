@@ -1,0 +1,23 @@
+{
+  "plan_id": "exp-0001",
+  "title": "Example: short equilibration of a solvated protein",
+  "description": "Placeholder plan used to demonstrate schema validation. Not executed.",
+  "engine": "gromacs",
+  "hypothesis": {
+    "statement": "The protein backbone RMSD stabilises within the first 10 ns.",
+    "origin": "ai_generated",
+    "evidence": [
+      { "paper_id": "paper-0001", "locator": "p.4, Fig. 2" }
+    ]
+  },
+  "parameters": {
+    "temperature_k": 300,
+    "simulation_time_ns": 10,
+    "force_field": "to-be-confirmed"
+  },
+  "inputs": [
+    { "path": "data/inputs/protein.pdb", "description": "Starting structure (not in Git)" }
+  ],
+  "expected_outputs": ["rmsd.csv"],
+  "approval": { "required": true, "status": "pending" }
+}

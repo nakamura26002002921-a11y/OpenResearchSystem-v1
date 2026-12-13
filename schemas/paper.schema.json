@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openresearch.example/schemas/paper.schema.json",
+  "title": "Paper",
+  "description": "Structured record of a scientific paper with provenance-linked claims.",
+  "type": "object",
+  "required": ["paper_id", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "paper_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "authors": { "type": "array", "items": { "type": "string" } },
+    "year": { "type": "integer", "minimum": 1500, "maximum": 2200 },
+    "venue": { "type": "string" },
+    "doi": { "type": "string" },
+    "source_url": { "type": "string", "format": "uri" },
+    "abstract": { "type": "string" },
+    "keywords": { "type": "array", "items": { "type": "string" } },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "text", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "kind": {
+            "enum": ["literature_fact", "ai_hypothesis"],
+            "description": "Distinguishes statements in the literature from AI-generated ones."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["locator"],
+              "additionalProperties": false,
+              "properties": {
+                "locator": { "type": "string", "minLength": 1 },
+                "quote": { "type": "string" }
+              }
+            }
+          }
+        },
+        "if": { "properties": { "kind": { "const": "literature_fact" } } },
+        "then": { "required": ["evidence"] }
+      }
+    }
+  }
+}

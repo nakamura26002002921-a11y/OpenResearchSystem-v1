@@ -1,0 +1,7 @@
+# Experiment engine configuration. Execution always requires explicit human approval.
+require_human_approval: true
+overwrite_existing_outputs: false
+engines:
+  gromacs:
+    status: planned
+    implemented: false

@@ -1,0 +1,8 @@
+# Agent definitions (placeholders; the agent system is not implemented yet).
+agents:
+  literature_collector: { status: planned, role: collect papers }
+  paper_extractor: { status: planned, role: extract structured knowledge from papers }
+  hypothesis_generator: { status: planned, role: propose hypotheses (always labelled ai_generated) }
+  experiment_planner: { status: planned, role: draft experiment plans for human review }
+  result_analyst: { status: planned, role: analyse approved experiment results }
+  meta_agent: { status: future, role: evaluate and improve the research process }

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openresearch.example/schemas/experiment-result.schema.json",
+  "title": "Experiment Result",
+  "description": "Outcome of an experiment run, linked back to its plan.",
+  "type": "object",
+  "required": ["plan_id", "status", "started_at"],
+  "additionalProperties": false,
+  "properties": {
+    "plan_id": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["succeeded", "failed", "cancelled", "not_approved"] },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "metrics": { "type": "object", "additionalProperties": { "type": ["number", "string", "boolean"] } },
+    "message": { "type": "string" },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "type": "string" },
+        "engine_version": { "type": "string" },
+        "approved_by": { "type": "string" }
+      }
+    }
+  }
+}
