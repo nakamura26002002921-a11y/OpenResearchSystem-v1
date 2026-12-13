@@ -1,155 +1,77 @@
 # OpenResearchSystem
 
-A vendor-independent research automation platform.
+科学研究のプロセスを支援・自動化する、オープンで拡張可能な研究基盤です。ベンダー非依存(特定のAIサービスに依存しない)、研究データ非依存(Markdown/JSON/YAML/CSV)、根拠の追跡(provenance)、安全性(人間の承認)を設計の柱にしています。
 
-The goal is to build an integrated research system that connects:
+## 現在の実装状況(Phase 0: 基盤)
 
-- Scientific literature
-- Knowledge extraction
-- LLM Wiki
-- Research hypothesis generation
-- Experiment planning
-- Computational experiments
-- Result analysis
-- Knowledge updates
-- Meta-level workflow optimization
+実装済み:
+- src layoutのPythonパッケージ `openresearch`
+- CLI: `openresearch --help`, `openresearch validate-plan <file>`
+- JSON Schema(Draft 2020-12): paper / experiment-plan / experiment-result
+- `LLMProvider` Protocol、`ModelRequest`、`ModelResponse`(通信は未実装)
+- `ExperimentPlan`、`ExperimentRunResult`、`ExperimentRunner` Protocol(GROMACS実行は未実装)
+- pytestテスト(ネットワーク不要)
 
-## Project Status
+未実装(将来フェーズ): PDF解析、OCR、RAG、ベクトルDB、Knowledge Graph、GraphRAG、OpenRouter/OpenAI等の実通信、GROMACS実行、Docker、自律実験実行、自己改変。
 
-Early foundation stage.
+## ディレクトリ構造
 
-This project is not yet an autonomous research system.
-
-## Design Philosophy
-
-The core research system must remain independent of specific AI vendors.
-
-OpenCode is used as a development interface.
-
-OpenRouter is an optional model gateway.
-
-GROMACS is planned as the first computational experiment adapter.
-
-The system should remain usable even if these tools are replaced.
-
-## Main Architecture
-
-### A. Knowledge System
-
-- Paper ingestion
-- PDF extraction
-- Text processing
-- Knowledge extraction
-- RAG
-- Knowledge Graph
-- LLM Wiki
-
-### B. Agent System
-
-- Literature Review Agent
-- Hypothesis Generation Agent
-- Experiment Planning Agent
-- Analysis Agent
-- Research Orchestrator
-
-### C. Experiment System
-
-- Experiment definitions
-- Experiment scheduling
-- Execution control
-- Engine adapters
-- Result collection
-- Result analysis
-
-### D. Meta-Agent
-
-- Workflow evaluation
-- Agent evaluation
-- Retrieval evaluation
-- Experiment strategy improvement
-
-### E. Infrastructure
-
-- Python
-- Git
-- JSON Schema
-- Database
-- Storage
-- Docker
-
-## Repository Structure
-
-```text
+```
 OpenResearchSystem/
-├── AGENTS.md
-├── README.md
-├── pyproject.toml
-├── .gitignore
-├── .env.example
-├── opencode.json
-├── configs/
-├── docs/
-├── examples/
-├── knowledge/
-├── schemas/
-├── src/
-├── tests/
-├── workflows/
-└── scripts/
+├── AGENTS.md            # エージェント共通の開発ルール
+├── configs/             # models / agents / experiments (YAML、秘密情報なし)
+├── knowledge/           # papers, concepts, experiments, wiki
+├── docs/                # architecture, roadmap, decisions/
+├── schemas/             # JSON Schema (Draft 2020-12)
+├── examples/            # 実験計画の例
+├── src/openresearch/    # core, models, experiments, knowledge, retrieval, agents, orchestration, storage
+├── workflows/  scripts/  tests/
 ```
 
-## Requirements
+## 開発環境
 
-- Ubuntu 22.04 LTS
-- Python 3.10+
-- uv
-- Git
-- OpenCode
+Ubuntu 22.04 LTS / Python 3.10以上 / uv / Git / pytest / Ruff / Mypy。
 
-OpenRouter API access will be configured separately.
-
-## Installation
+## インストール
 
 ```bash
-uv sync --all-groups --extra validation
-uv run pytest
+./scripts/bootstrap-ubuntu.sh      # git, uv, 依存関係(内容を確認してから実行)
+# または手動:
+uv sync
 ```
 
-## Experiment Plan Validation
+## 使い方
 
 ```bash
+uv run openresearch --help
 uv run openresearch validate-plan examples/experiment-plan.example.json
 ```
 
-## Development Policy
+終了コード: `0` 正常 / `1` スキーマ違反 / `2` ファイル不存在・不正JSONなど。
 
-Read AGENTS.md before modifying the project.
+注意: スキーマはリポジトリの `schemas/` から読み込みます(`uv sync` による編集可能インストールが前提。別の場所を使う場合は環境変数 `OPENRESEARCH_SCHEMA_DIR`)。
 
-All changes must be tested.
+## テスト
 
-Never execute LLM-generated commands without explicit human approval.
+```bash
+uv run pytest
+uv run ruff check .
+uv run mypy
+```
 
-## Data Policy
+## OpenCodeとOpenRouterの位置付け
 
-Git should contain:
+- OpenCode: 開発用のコーディングエージェント。システムの中核ではなく、`AGENTS.md` と `opencode.json` で共通ルールを読むだけです。
+- OpenRouter: 交換可能なLLM接続先の一つ。将来 `LLMProvider` の実装の一つとして追加し、OpenAI/Anthropic/ローカルLLMにも切り替え可能にします。
+- APIキーはリポジトリに含めません(`.env` はGit管理外、`.env.example` は空の項目のみ)。
 
-- Source code
-- Documentation
-- Schemas
-- Configuration templates
-- Small synthetic test data
+## データ管理方針
 
-Git should not contain by default:
+- 研究知識は Markdown / JSON / JSON Schema / YAML / CSV で保存。
+- 論文・主張には出典を関連付け、文献の事実とAI生成仮説を区別。
+- 大容量データ(軌跡ファイル等)はGit管理しない。実験結果・入力は上書きしない。
+- 実験の実行には人間の明示的承認が必要。
 
-- API keys
-- Private credentials
-- Large simulation outputs
-- Raw datasets
-- Copyrighted paper PDFs
+## 今後の開発計画
 
-## Roadmap
-
-See:
-
-- docs/architecture.md
-- docs/development-roadmap.md
+`docs/development-roadmap.md` を参照。

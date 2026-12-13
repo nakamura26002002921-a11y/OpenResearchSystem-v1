@@ -1,179 +1,72 @@
-# OpenResearchSystem — Agent Instructions
+# AGENTS.md — 開発ルール(エージェント共通)
 
-## 1. Mission
+このファイルは、人間および任意のコーディングエージェント(OpenCode、その他)が従う恒久的な開発ルールです。特定のツール専用ではありません。
 
-Build a reproducible, extensible research automation system.
+## 1. プロジェクトの目的
+科学研究プロセス(論文収集 → 構造化 → 知識ベース → 仮説 → 実験計画 → 計算実験 → 解析 → 知識への還元)を支援・自動化する、オープンで拡張可能な研究基盤を作る。現段階は「拡張可能な基盤」であり、機能の網羅ではない。
 
-The long-term system should support:
+## 2. アーキテクチャ原則
+- 小さな共通インターフェース(Protocol)を介して部品を接続し、実装は差し替え可能にする。
+- 依存方向: `core` ← `models` / `experiments` / `knowledge` / `retrieval` ← `agents` ← `orchestration` ← `cli`。下位層が上位層をimportしない。
+- 不要な依存関係を追加しない。追加時は理由を `docs/decisions/` に記録する。
+- 未実装の機能は、インターフェースとドキュメントのみ先に置き、実装を装わない。
 
-1. Scientific literature ingestion.
-2. Structured knowledge extraction.
-3. LLM Wiki construction.
-4. Research hypothesis generation.
-5. Experiment planning.
-6. Controlled computational experiments.
-7. Result analysis.
-8. Knowledge base updates.
-9. Evaluation and improvement of research workflows.
+## 3. Vendor-independent design
+- OpenCodeは開発用インターフェース、OpenRouterは交換可能なLLM接続先の一つであり、中核ではない。
+- LLM呼び出しは `LLMProvider` Protocol 経由のみ。特定ベンダーのSDK型をコア層に漏らさない。
+- PDF解析・論文構造化・実験実行を外部AIツールの隠れた機能に依存させない。
+- 研究データはMarkdown / JSON / JSON Schema / YAML / CSV で保存し、特定ツールに閉じない。
 
-The system must preserve scientific provenance and reproducibility.
+## 4. Scientific provenance
+- 科学的主張は、論文ID・ページ/節・引用・データへの参照を持つ。
+- 文献由来の事実(`literature_fact`)とAI生成の仮説(`ai_hypothesis` / `ai_generated`)を必ず区別する。
+- 根拠のない主張を事実として保存しない。
 
-## 2. Core Architecture Principles
+## 5. Knowledge System
+- `knowledge/` は人間が読めるMarkdown/JSONを正とする。派生物(インデックス等)は再生成可能にする。
+- 既存の知識ファイルを無断で上書きしない。更新は差分で追跡できる形にする。
 
-- Keep the core independent of specific AI vendors.
-- OpenCode is a development tool, not the system architecture.
-- OpenRouter is an optional LLM gateway.
-- GROMACS is an experiment engine adapter, not the core.
-- External services must be replaceable through interfaces.
-- Prefer open and documented data formats.
-- Preserve source information and provenance.
-- Never treat AI-generated claims as established scientific facts without evidence.
+## 6. Retrieval
+- 検索結果は必ず出典(ソースID・位置)を返す。
+- 埋め込み/ベクトルDB等は `retrieval` のインターフェース背後に隠し、置換可能にする。
 
-## 3. Technology Policy
+## 7. Agent System
+- エージェントの出力は「提案」であり、事実でも実行命令でもない。
+- 各エージェントは入出力をスキーマで定義し、モデル名・プロンプト版・入力を記録できる構造にする。
 
-Initial technology choices:
+## 8. Experiment System の安全性
+- LLMが生成したコマンドを自動実行しない。
+- 実験の実行には人間の明示的承認を必須とする(`approval.required` は常に `true`)。
+- 入力データ・既存の結果を無断で上書きしない。出力は新しいディレクトリへ。
+- 大容量の研究データはGit管理しない(`.gitignore` を維持)。
+- シェル実行は引数リスト方式を用い、文字列連結によるコマンド組み立てをしない。
 
-- Python 3.10+
-- uv
-- pytest
-- Ruff
-- JSON Schema Draft 2020-12
-- YAML
-- Markdown
-- Git
+## 9. Python開発規約
+- Python 3.10以上、src layout、パッケージ管理は `uv`。
+- 全関数に型注釈を付ける(Mypy strict)。Ruffでlint/整形。
+- データ構造は `dataclass`(原則 `frozen=True`)と `Protocol` を優先。
+- 例外は握りつぶさず、CLIでは終了コードとstderrで適切に報告する。
 
-Future components may include:
+## 10. テスト規約
+- pytest。テストはネットワークアクセス不要・決定的であること。
+- 新機能には単体テストを付ける。外部サービスはフェイク実装で代替する。
+- 実行: `uv run pytest` / `uv run ruff check .` / `uv run mypy`。
 
-- PostgreSQL
-- SQLite
-- BM25
-- Vector databases
-- Knowledge Graphs
-- GraphRAG
-- Docker
-- GROMACS
+## 11. APIキーの管理
+- キーは環境変数または未コミットの `.env` のみ。コード・設定・ログ・テストに書かない。
+- `.env.example` には空の項目名だけを置く。
 
-Do not introduce these dependencies without a design review.
+## 12. 禁止事項
+- APIキー・認証情報のコミット、大容量データのコミット。
+- 承認なしの実験実行、LLM生成コマンドの自動実行。
+- 入力データ・実験結果の無断上書き、自動のコード自己改変。
+- テスト結果や検証状況の偽装(実行していないものを「通った」と報告しない)。
+- 実装していない機能を実装済みとして文書化すること。
 
-## 4. Knowledge System
-
-The knowledge system must distinguish:
-
-- Original papers
-- Extracted text
-- Source passages
-- Scientific claims
-- Evidence
-- Concepts
-- Hypotheses
-- Experiment plans
-- Experiment results
-- Analysis reports
-
-Every important scientific claim should be traceable to its source.
-
-Do not depend on hidden PDF-processing pipelines of external AI tools.
-
-PDF extraction, OCR, parsing, chunking, and indexing should eventually be implemented as independent components.
-
-## 5. Retrieval Architecture
-
-Do not assume one retrieval method is universally optimal.
-
-Keep retrieval methods replaceable:
-
-- BM25
-- Dense retrieval
-- Hybrid retrieval
-- Graph-based retrieval
-
-Evaluate retrieval quality using reproducible datasets and metrics.
-
-## 6. Agent Architecture
-
-Future agents may include:
-
-- Literature Review Agent
-- Knowledge Extraction Agent
-- Hypothesis Generation Agent
-- Experiment Planning Agent
-- Experiment Analysis Agent
-- Research Orchestrator
-- Meta-Agent
-
-Agents must communicate through structured, validated artifacts.
-
-## 7. Experiment System
-
-The experiment system must be independent of individual simulation engines.
-
-GROMACS will be the first planned adapter.
-
-Never execute an experiment automatically because an LLM requested it.
-
-Before execution, require:
-
-1. Schema validation.
-2. Explicit human approval.
-3. Resource limits.
-4. Execution isolation.
-5. Timeout configuration.
-6. Logging.
-7. Result provenance.
-
-## 8. Security
-
-- Never commit API keys.
-- Never commit passwords or tokens.
-- Never put secrets in source code.
-- Keep `.env` out of Git.
-- Never execute arbitrary LLM-generated shell commands.
-- Do not automatically execute generated experiment scripts.
-- Keep large datasets and paper PDFs outside Git by default.
-
-## 9. Development Rules
-
-- Implement in small phases.
-- Inspect the repository before modifying files.
-- Explain the implementation plan before substantial changes.
-- Add tests for new functionality.
-- Run tests after modifications.
-- Update documentation when architecture changes.
-- Do not silently change existing data formats.
-- Do not invent experimental results or scientific citations.
-
-## 10. Initial Development Boundary
-
-The first phase should implement only:
-
-- Project structure.
-- Python package skeleton.
-- CLI foundation.
-- Experiment plan schema.
-- Schema validation.
-- Vendor-neutral LLM interface.
-- Vendor-neutral experiment runner interface.
-- Unit tests.
-
-Do NOT implement yet:
-
-- PDF processing.
-- RAG.
-- Vector databases.
-- Knowledge Graph.
-- Live LLM API calls.
-- Automatic shell execution.
-- GROMACS execution.
-- Autonomous experiment execution.
-- Automatic self-modification.
-
-## 11. Definition of Done
-
-A task is complete only when:
-
-- Implementation is documented.
-- Tests pass.
-- Data formats are validated.
-- Secrets are protected.
-- Scientific provenance is preserved.
-- Safety implications are reviewed.
+## 13. Definition of Done
+1. 要件を満たす実装とテストがある。
+2. `pytest`、`ruff check`、`mypy` がすべて成功している(できない場合は理由を明記)。
+3. JSON/YAML/スキーマが妥当である。
+4. README・docsのコマンドが実際の動作と一致している。
+5. 秘密情報・大容量データ・不要ファイルが含まれていない。
+6. 未実装・未検証の項目が正直に記載されている。
